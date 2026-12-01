@@ -1,0 +1,4 @@
+passwordauthentication yes
+permitrootlogin yes
+loglevel INFO
+trustedusercakeys none

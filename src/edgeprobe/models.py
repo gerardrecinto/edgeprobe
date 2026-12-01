@@ -15,6 +15,7 @@ class Category(StrEnum):
     RESOURCE_PRESSURE = "resource_pressure"
     STORAGE = "storage"
     HARDWARE = "hardware"
+    ACCESS = "access"
 
 
 class Severity(StrEnum):
@@ -64,6 +65,8 @@ class Snapshot:
     smart_lines: tuple[str, ...] = ()
     sysctl_lines: tuple[str, ...] = ()
     nofile_lines: tuple[str, ...] = ()
+    sshd_lines: tuple[str, ...] = ()
+    auditd_lines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

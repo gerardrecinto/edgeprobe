@@ -71,5 +71,7 @@ def load_snapshot(snapshot_dir: Path) -> Snapshot:
         smart_lines=_read_lines(snapshot_dir / "smartctl.txt"),
         sysctl_lines=_read_lines(snapshot_dir / "sysctl.txt"),
         nofile_lines=_read_lines(snapshot_dir / "nofile.txt"),
+        sshd_lines=_read_lines(snapshot_dir / "sshd_config.txt"),
+        auditd_lines=_read_lines(snapshot_dir / "auditd_rules.txt"),
     )
 

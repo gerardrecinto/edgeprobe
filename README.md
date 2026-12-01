@@ -13,7 +13,7 @@ Built to demonstrate hands-on depth across Linux internals, Docker/Kubernetes, P
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-edge%20systems-FCC624?logo=linux&logoColor=black)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-DaemonSet-326CE5?logo=kubernetes&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-32%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-36%20passed-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 ## Business impact
@@ -107,6 +107,7 @@ edgeprobe analyze tests/fixtures/host-snapshot --output json
 | Storage and bonded links | md RAID, NFS mount options, bond members and ZFS pool state from `/proc` and `zpool status` |
 | Bare-metal hardware | BMC event log and sensors from `ipmitool`, ECC counters from EDAC, hardware faults kept apart from software ones |
 | Solana validator hosts | UDP buffer, map count and open file minimums from the Agave validator setup guide |
+| Access and audit | SSH password or root login, missing SSH CA and principals, audit rules on the files that decide who can log in |
 | Cellular and WiFi | RSRP/RSRQ/SINR/WLAN roam telemetry classification |
 
 ---
@@ -171,6 +172,8 @@ this setting.
 | `smartctl.txt` | `smartctl -H -A DISK`, one `== DISK` header each (optional) |
 | `sysctl.txt` | `sysctl net.core.rmem_max net.core.wmem_max vm.max_map_count fs.nr_open` (optional) |
 | `nofile.txt` | `systemctl show UNIT -p LimitNOFILE` (optional) |
+| `sshd_config.txt` | `sshd -T`, six keys (optional) |
+| `auditd_rules.txt` | `auditctl -l` (optional) |
 | `edac_counts.txt` | `mc* ce_count/ue_count` from `/sys/devices/system/edac` (optional) |
 
 The storage files are optional. Without them nothing changes. With them, edgeprobe flags a degraded or rebuilding md RAID array, NFS mounts that are soft, below version 4, on UDP or under 1 MiB transfers, a down bond member, and an unhealthy ZFS pool. `scripts/collect_storage.sh OUTDIR` writes these files from the local host. Fixtures: `tests/fixtures/storage-degraded` and `storage-healthy`.

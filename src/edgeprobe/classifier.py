@@ -51,6 +51,8 @@ def classify(snapshot: Snapshot) -> Report:
     _classify_nic(snapshot, signals, passed)
     _classify_smart(snapshot, signals, passed)
     _classify_validator_tuning(snapshot, signals, passed)
+    _classify_ssh_access(snapshot, signals, passed)
+    _classify_audit(snapshot, signals, passed)
 
     signals.sort(key=lambda signal: severity_rank(signal.severity))
 
@@ -691,3 +693,79 @@ def _classify_validator_tuning(snapshot: Snapshot, signals: list[Signal], passed
         )
     else:
         passed.append("validator host tuning")
+
+
+def _classify_ssh_access(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    """Check `sshd -T` output for shared-credential access instead of short-lived SSH certificates."""
+    if not snapshot.sshd_lines:
+        return
+    cfg: dict[str, str] = {}
+    for line in snapshot.sshd_lines:
+        key, _, value = line.strip().partition(" ")
+        cfg[key.lower()] = value.strip()
+    critical: list[str] = []
+    warn: list[str] = []
+    if cfg.get("passwordauthentication") == "yes":
+        critical.append("PasswordAuthentication yes")
+    if cfg.get("permitrootlogin") in ("yes", "without-password", "prohibit-password"):
+        critical.append(f"PermitRootLogin {cfg['permitrootlogin']}")
+    if cfg.get("permitemptypasswords") == "yes":
+        critical.append("PermitEmptyPasswords yes")
+    if cfg.get("trustedusercakeys", "none") == "none":
+        warn.append("no TrustedUserCAKeys, access depends on long-lived authorized_keys")
+    elif cfg.get("authorizedprincipalsfile", "none") == "none":
+        warn.append("CA trusted but no AuthorizedPrincipalsFile, any cert the CA signs can log in as any user")
+    if cfg.get("loglevel", "").upper() not in ("VERBOSE", "DEBUG", "DEBUG1", "DEBUG2", "DEBUG3"):
+        warn.append(f"LogLevel {cfg.get('loglevel', 'unset').upper()} does not log the key or cert used")
+    if critical:
+        signals.append(
+            Signal(
+                Category.ACCESS,
+                Severity.CRITICAL,
+                "SSH allows password or root login",
+                "; ".join(critical),
+                "Set PasswordAuthentication no and PermitRootLogin no. Reach hosts through the jump host "
+                "with a short-lived certificate tied to the person's SSO identity.",
+            )
+        )
+    if warn:
+        signals.append(
+            Signal(
+                Category.ACCESS,
+                Severity.WARN,
+                "SSH access is not certificate based or not auditable",
+                warn[0],
+                "Trust an SSH CA with TrustedUserCAKeys, map principals with AuthorizedPrincipalsFile, and "
+                "set LogLevel VERBOSE so each login records who and which cert.",
+            )
+        )
+    if not (critical or warn):
+        passed.append("ssh access policy")
+
+
+# Auditd rules that make privilege and access changes traceable after the fact.
+_AUDIT_WATCHES = ("/etc/ssh/sshd_config", "/etc/sudoers", "/etc/passwd", "/var/log/lastlog")
+
+
+def _classify_audit(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    """Check `auditctl -l` output covers the files that decide who can log in."""
+    if not snapshot.auditd_lines:
+        return
+    text = "\n".join(snapshot.auditd_lines)
+    if "No rules" in text:
+        missing = list(_AUDIT_WATCHES)
+    else:
+        missing = [path for path in _AUDIT_WATCHES if path not in text]
+    if missing:
+        signals.append(
+            Signal(
+                Category.ACCESS,
+                Severity.WARN,
+                "Audit rules do not cover access control files",
+                ", ".join(missing),
+                "Add `-w PATH -p wa -k access` rules so a change to who can log in leaves an audit trail, "
+                "and ship the audit log off the host.",
+            )
+        )
+    else:
+        passed.append("audit trail rules")

@@ -1,0 +1,5 @@
+passwordauthentication no
+permitrootlogin no
+loglevel VERBOSE
+trustedusercakeys /etc/ssh/user_ca.pub
+authorizedprincipalsfile /etc/ssh/principals/%u
