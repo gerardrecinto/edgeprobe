@@ -8,7 +8,7 @@ from typing import Sequence
 from edgeprobe.classifier import classify
 from edgeprobe.models import Report, Severity, severity_rank
 from edgeprobe.parsers import load_snapshot
-from edgeprobe.reporters import json_report, terminal_report
+from edgeprobe.reporters import json_report, prometheus_report, terminal_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,7 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("snapshot", type=Path, help="Path to snapshot fixture or collector output.")
     analyze.add_argument(
         "--output",
-        choices=("terminal", "json"),
+        choices=("terminal", "json", "prometheus"),
         default="terminal",
         help="Report format.",
     )
@@ -49,8 +49,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "analyze":
             snapshot = load_snapshot(args.snapshot)
             report = classify(snapshot)
-            rendered = json_report(report) if args.output == "json" else terminal_report(report)
-            print(rendered)
+            if args.output == "prometheus":
+                print(prometheus_report(report), end="")
+            else:
+                print(json_report(report) if args.output == "json" else terminal_report(report))
             return _exit_code(report, args.fail_on)
     except (FileNotFoundError, NotADirectoryError, PermissionError, UnicodeDecodeError) as error:
         print(f"edgeprobe: {error}", file=sys.stderr)

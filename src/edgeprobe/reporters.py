@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+import time
 
-from edgeprobe.models import Report, Severity, severity_rank
+from edgeprobe.models import Category, Report, Severity, severity_rank
 
 
 def terminal_report(report: Report) -> str:
@@ -70,3 +71,31 @@ def json_report(report: Report) -> str:
 def status_icon(status: str) -> str:
     return "✗" if status == "ACTION REQUIRED" else "!" if status == "WATCH" else "✓"
 
+
+def _label(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def prometheus_report(report: Report, now: float | None = None) -> str:
+    """Text for the node_exporter textfile collector. Every category and severity is written, so a
+    cleared problem drops to 0 instead of disappearing."""
+    counts = {(c, s): 0 for c in Category for s in (Severity.CRITICAL, Severity.WARN)}
+    for signal in report.signals:
+        if (signal.category, signal.severity) in counts:
+            counts[(signal.category, signal.severity)] += 1
+    code = {"READY": 0, "WATCH": 1, "ACTION REQUIRED": 2}[report.status]
+    lines = [
+        "# HELP edgeprobe_status Host readiness: 0 ready, 1 watch, 2 action required.",
+        "# TYPE edgeprobe_status gauge",
+        f"edgeprobe_status {code}",
+        "# HELP edgeprobe_signals Active signals by category and severity.",
+        "# TYPE edgeprobe_signals gauge",
+    ]
+    for (category, severity), count in counts.items():
+        lines.append(f'edgeprobe_signals{{category="{_label(category)}",severity="{_label(severity)}"}} {count}')
+    lines += [
+        "# HELP edgeprobe_last_run_timestamp_seconds When this file was written.",
+        "# TYPE edgeprobe_last_run_timestamp_seconds gauge",
+        f"edgeprobe_last_run_timestamp_seconds {int(time.time() if now is None else now)}",
+    ]
+    return "\n".join(lines) + "\n"
