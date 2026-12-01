@@ -13,7 +13,7 @@ Built to demonstrate hands-on depth across Linux internals, Docker/Kubernetes, P
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-edge%20systems-FCC624?logo=linux&logoColor=black)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-DaemonSet-326CE5?logo=kubernetes&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-24%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-28%20passed-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 ## Business impact
@@ -166,11 +166,13 @@ this setting.
 | `zpool_status.txt` | `zpool status` (optional) |
 | `ipmi_sel.txt` | `ipmitool sel list` (optional) |
 | `ipmi_sdr.txt` | `ipmitool sdr` (optional) |
+| `ethtool.txt` | `ethtool IFACE` and `ethtool -S IFACE`, one `== IFACE` header each (optional) |
+| `smartctl.txt` | `smartctl -H -A DISK`, one `== DISK` header each (optional) |
 | `edac_counts.txt` | `mc* ce_count/ue_count` from `/sys/devices/system/edac` (optional) |
 
 The storage files are optional. Without them nothing changes. With them, edgeprobe flags a degraded or rebuilding md RAID array, NFS mounts that are soft, below version 4, on UDP or under 1 MiB transfers, a down bond member, and an unhealthy ZFS pool. `scripts/collect_storage.sh OUTDIR` writes these files from the local host. Fixtures: `tests/fixtures/storage-degraded` and `storage-healthy`.
 
-The BMC and ECC files are optional too. With them, edgeprobe flags an active fatal entry in the BMC event log (an event later deasserted is ignored), a sensor the BMC marks `cr`, `nr` or `nc`, and corrected or uncorrectable memory errors. These are reported under the `hardware` category so on-call can see at once that no config change will fix it. `scripts/collect_hardware.sh OUTDIR` writes the files (run as root with `ipmitool` installed). Fixtures: `tests/fixtures/hardware-failing` and `hardware-healthy`.
+The BMC and ECC files are optional too. With them, edgeprobe flags an active fatal entry in the BMC event log (an event later deasserted is ignored), a sensor the BMC marks `cr`, `nr` or `nc`, and corrected or uncorrectable memory errors. These are reported under the `hardware` category so on-call can see at once that no config change will fix it. `scripts/collect_hardware.sh OUTDIR` writes the files (run as root with `ipmitool` installed). `scripts/collect_hardware_extra.sh OUTDIR` adds `ethtool.txt` and `smartctl.txt`; with them edgeprobe flags a NIC with no link, one linked below its best supported speed or in half duplex, CRC and symbol error counters, a failed SMART health check, pending or reallocated sectors, and an NVMe drive at 90% of its rated writes. Fixtures: `tests/fixtures/hardware-failing` and `hardware-healthy`.
 
 ---
 

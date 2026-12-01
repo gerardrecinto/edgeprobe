@@ -48,6 +48,8 @@ def classify(snapshot: Snapshot) -> Report:
     _classify_bmc_events(snapshot, signals, passed)
     _classify_bmc_sensors(snapshot, signals, passed)
     _classify_ecc(snapshot, signals, passed)
+    _classify_nic(snapshot, signals, passed)
+    _classify_smart(snapshot, signals, passed)
 
     signals.sort(key=lambda signal: severity_rank(signal.severity))
 
@@ -505,3 +507,137 @@ def _classify_ecc(snapshot: Snapshot, signals: list[Signal], passed: list[str]) 
         )
     else:
         passed.append("ecc counters")
+
+
+# Counters in `ethtool -S` that point at a bad cable, optic or port rather than
+# at software.
+_NIC_ERROR_COUNTERS = ("rx_crc_errors", "rx_symbol_err", "rx_missed_errors", "tx_carrier_errors", "rx_fcs_errors")
+
+
+def _classify_nic(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    """Read `ethtool IFACE` and `ethtool -S IFACE` output, one `== IFACE` header per interface."""
+    if not snapshot.ethtool_lines:
+        return
+    iface = ""
+    state: dict[str, dict[str, str]] = {}
+    for line in snapshot.ethtool_lines:
+        if line.startswith("== "):
+            iface = line[3:].strip()
+            state[iface] = {}
+        elif iface and ":" in line:
+            key, value = line.split(":", 1)
+            state[iface][key.strip().lower()] = value.strip()
+    down: list[str] = []
+    slow: list[str] = []
+    errors: list[str] = []
+    for name, info in state.items():
+        if info.get("link detected") == "no":
+            down.append(name)
+            continue
+        speed = re.match(r"(\d+)Mb/s", info.get("speed", ""))
+        if info.get("duplex", "").lower() == "half":
+            slow.append(f"{name} half duplex")
+        elif speed and "supported link modes" in info:
+            top = max((int(m) for m in re.findall(r"(\d+)base", info["supported link modes"])), default=0)
+            if top and int(speed.group(1)) < top:
+                slow.append(f"{name} linked at {speed.group(1)}Mb/s, port supports {top}Mb/s")
+        for counter in _NIC_ERROR_COUNTERS:
+            value = info.get(counter, "0")
+            if value.isdigit() and int(value) > 0:
+                errors.append(f"{name} {counter}={value}")
+    if down:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.CRITICAL,
+                "NIC has no link",
+                f"{down[0]}: Link detected: no",
+                "Check the cable, optic and switch port. If another cable on the same port links, the first "
+                "cable or optic is bad. If the port is dead on both, escalate to the switch owner.",
+            )
+        )
+    if slow:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "NIC linked below its capability",
+                slow[0],
+                "A link that falls to a lower speed or half duplex is usually a marginal cable, optic or "
+                "bad autonegotiation. Re-seat or swap the cable before blaming the application.",
+            )
+        )
+    if errors:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "NIC counters show physical-layer errors",
+                errors[0],
+                "CRC and symbol errors come from the cable, optic or port, not from software. Clear the "
+                "counters, watch for growth, and replace the cable or optic if they keep rising.",
+            )
+        )
+    if not (down or slow or errors):
+        passed.append("nic link and counters")
+
+
+_SMART_ATTRS = ("Reallocated_Sector_Ct", "Current_Pending_Sector", "Offline_Uncorrectable")
+
+
+def _classify_smart(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    """Read `smartctl -H -A DEVICE` output, one `== DEVICE` header per disk."""
+    if not snapshot.smart_lines:
+        return
+    disk = ""
+    failed: list[str] = []
+    bad_attrs: list[str] = []
+    wear: list[str] = []
+    for line in snapshot.smart_lines:
+        if line.startswith("== "):
+            disk = line[3:].strip()
+        elif "overall-health" in line and "PASSED" not in line and "OK" not in line:
+            failed.append(f"{disk}: {line.strip()}")
+        elif line.lower().startswith("critical warning:") and not line.split(":", 1)[1].strip().startswith("0x00"):
+            failed.append(f"{disk}: {line.strip()}")
+        elif line.lower().startswith("percentage used:"):
+            used = line.split(":", 1)[1].strip().rstrip("%")
+            if used.isdigit() and int(used) >= 90:
+                wear.append(f"{disk}: {line.strip()}")
+        else:
+            fields = line.split()
+            if len(fields) >= 10 and fields[1] in _SMART_ATTRS and fields[-1].isdigit() and int(fields[-1]) > 0:
+                bad_attrs.append(f"{disk}: {fields[1]} raw {fields[-1]}")
+    if failed:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.CRITICAL,
+                "Disk reports a failed SMART health check",
+                failed[0],
+                "Replace the disk now. Check the RAID or pool is redundant first, then rebuild.",
+            )
+        )
+    if bad_attrs:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "Disk is remapping or failing to read sectors",
+                bad_attrs[0],
+                "Pending and reallocated sectors rise before a disk dies. Schedule a replacement and take "
+                "a backup while the array is still healthy.",
+            )
+        )
+    if wear:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "NVMe drive is near its rated write endurance",
+                wear[0],
+                "Order a replacement. Drives past 100% used can go read-only without warning.",
+            )
+        )
+    if not (failed or bad_attrs or wear):
+        passed.append("smart disk health")

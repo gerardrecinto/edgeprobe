@@ -60,6 +60,8 @@ class Snapshot:
     ipmi_sel_lines: tuple[str, ...] = ()
     ipmi_sdr_lines: tuple[str, ...] = ()
     edac_lines: tuple[str, ...] = ()
+    ethtool_lines: tuple[str, ...] = ()
+    smart_lines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

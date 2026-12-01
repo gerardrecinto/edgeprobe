@@ -55,6 +55,39 @@ class HardwareTests(unittest.TestCase):
         found = [s for s in classify(snap).signals if s.category == Category.HARDWARE]
         self.assertEqual([s.severity for s in found], [Severity.WARN])
 
+    def test_nic_and_disk_faults_in_failing_fixture(self) -> None:
+        _, signals = hardware("hardware-failing")
+
+        self.assertEqual(signals["NIC has no link"].severity, Severity.CRITICAL)
+        self.assertIn("ens1f1", signals["NIC has no link"].evidence)
+        self.assertIn("ens1f0 linked at 1000Mb/s, port supports 10000Mb/s", signals["NIC linked below its capability"].evidence)
+        self.assertIn("rx_crc_errors=4821", signals["NIC counters show physical-layer errors"].evidence)
+        self.assertEqual(signals["Disk reports a failed SMART health check"].severity, Severity.CRITICAL)
+        self.assertIn("/dev/sda", signals["Disk reports a failed SMART health check"].evidence)
+        self.assertIn("/dev/nvme0n1", signals["NVMe drive is near its rated write endurance"].evidence)
+
+    def test_healthy_fixture_passes_nic_and_smart(self) -> None:
+        report, _ = hardware("hardware-healthy")
+        for check in ("nic link and counters", "smart disk health"):
+            self.assertIn(check, report.passed_checks)
+
+    def test_half_duplex_is_a_warning(self) -> None:
+        lines = ("== eth0", "Duplex: Half", "Speed: 100Mb/s", "Link detected: yes")
+        snap = Snapshot(name="x", kernel_release="k", kernel_cmdline="c", ethtool_lines=lines)
+        found = [s for s in classify(snap).signals if s.category == Category.HARDWARE]
+        self.assertEqual([s.title for s in found], ["NIC linked below its capability"])
+
+    def test_pending_sectors_are_a_warning(self) -> None:
+        lines = (
+            "== /dev/sdb",
+            "SMART overall-health self-assessment test result: PASSED",
+            "197 Current_Pending_Sector  0x0012   100   100   000    Old_age   Always       -       8",
+        )
+        snap = Snapshot(name="x", kernel_release="k", kernel_cmdline="c", smart_lines=lines)
+        found = [s for s in classify(snap).signals if s.category == Category.HARDWARE]
+        self.assertEqual([s.severity for s in found], [Severity.WARN])
+        self.assertIn("Current_Pending_Sector raw 8", found[0].evidence)
+
 
 if __name__ == "__main__":
     unittest.main()
