@@ -50,6 +50,7 @@ def classify(snapshot: Snapshot) -> Report:
     _classify_ecc(snapshot, signals, passed)
     _classify_nic(snapshot, signals, passed)
     _classify_smart(snapshot, signals, passed)
+    _classify_validator_tuning(snapshot, signals, passed)
 
     signals.sort(key=lambda signal: severity_rank(signal.severity))
 
@@ -641,3 +642,52 @@ def _classify_smart(snapshot: Snapshot, signals: list[Signal], passed: list[str]
         )
     if not (failed or bad_attrs or wear):
         passed.append("smart disk health")
+
+
+# Minimums from the Agave validator setup guide (docs.anza.xyz, system tuning).
+_VALIDATOR_SYSCTL = {
+    "net.core.rmem_max": 134217728,
+    "net.core.wmem_max": 134217728,
+    "vm.max_map_count": 1000000,
+    "fs.nr_open": 1000000,
+}
+_VALIDATOR_NOFILE = 1000000
+
+
+def _classify_validator_tuning(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    """Check a Solana validator or RPC host against the documented sysctl and file limit minimums."""
+    if not snapshot.sysctl_lines and not snapshot.nofile_lines:
+        return
+    values: dict[str, int] = {}
+    for line in snapshot.sysctl_lines:
+        key, sep, value = line.partition("=")
+        if sep and value.strip().isdigit():
+            values[key.strip()] = int(value.strip())
+    low = [f"{k}={values[k]} (needs {m})" for k, m in _VALIDATOR_SYSCTL.items() if k in values and values[k] < m]
+    missing = [k for k in _VALIDATOR_SYSCTL if k not in values] if snapshot.sysctl_lines else []
+    nofile = [int(n) for line in snapshot.nofile_lines for n in re.findall(r"(\d+)\s*$", line.strip())]
+    if nofile and min(nofile) < _VALIDATOR_NOFILE:
+        low.append(f"open files limit {min(nofile)} (needs {_VALIDATOR_NOFILE})")
+    if low:
+        signals.append(
+            Signal(
+                Category.RESOURCE_PRESSURE,
+                Severity.CRITICAL,
+                "Host is below the Solana validator tuning minimums",
+                "; ".join(low),
+                "Set the values in /etc/sysctl.d and LimitNOFILE in the validator unit, then reload. Low UDP "
+                "buffers drop shreds and a low map count or file limit crashes the validator under load.",
+            )
+        )
+    elif missing:
+        signals.append(
+            Signal(
+                Category.RESOURCE_PRESSURE,
+                Severity.WARN,
+                "Validator tuning keys missing from the sysctl snapshot",
+                ", ".join(missing),
+                "Re-collect with `sysctl net.core.rmem_max net.core.wmem_max vm.max_map_count fs.nr_open`.",
+            )
+        )
+    else:
+        passed.append("validator host tuning")

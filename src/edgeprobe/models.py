@@ -62,6 +62,8 @@ class Snapshot:
     edac_lines: tuple[str, ...] = ()
     ethtool_lines: tuple[str, ...] = ()
     smart_lines: tuple[str, ...] = ()
+    sysctl_lines: tuple[str, ...] = ()
+    nofile_lines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
