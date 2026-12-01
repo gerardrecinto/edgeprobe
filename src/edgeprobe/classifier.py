@@ -45,6 +45,9 @@ def classify(snapshot: Snapshot) -> Report:
     _classify_nfs(snapshot, signals, passed)
     _classify_bonding(snapshot, signals, passed)
     _classify_zfs(snapshot, signals, passed)
+    _classify_bmc_events(snapshot, signals, passed)
+    _classify_bmc_sensors(snapshot, signals, passed)
+    _classify_ecc(snapshot, signals, passed)
 
     signals.sort(key=lambda signal: severity_rank(signal.severity))
 
@@ -369,3 +372,136 @@ def _classify_zfs(snapshot: Snapshot, signals: list[Signal], passed: list[str]) 
         )
     else:
         passed.append("zfs pool health")
+
+
+# Substrings of an `ipmitool sel list` event that mean the machine itself is
+# failing. Matched case-insensitively against sensor and event text.
+_SEL_FATAL = (
+    "uncorrectable",
+    "ierr",
+    "thermal trip",
+    "power supply ac lost",
+    "power supply failure",
+    "drive fault",
+    "critical - going high",
+    "critical - going low",
+    "non-recoverable",
+)
+
+
+def _sel_active_events(lines: tuple[str, ...]) -> list[str]:
+    """Return `sensor: event` for SEL entries asserted and not cleared later."""
+    state: dict[str, str] = {}
+    for line in lines:
+        fields = [f.strip() for f in line.split("|")]
+        if len(fields) < 6:
+            continue
+        sensor, event, action = fields[3], fields[4], fields[5].lower()
+        key = f"{sensor}: {event}"
+        if action == "asserted":
+            state[key] = line.strip()
+        elif action == "deasserted":
+            state.pop(key, None)
+    return list(state)
+
+
+def _classify_bmc_events(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    if not snapshot.ipmi_sel_lines:
+        return
+    active = _sel_active_events(snapshot.ipmi_sel_lines)
+    fatal = [e for e in active if any(word in e.lower() for word in _SEL_FATAL)]
+    if fatal:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.CRITICAL,
+                "BMC system event log has an active hardware fault",
+                fatal[0],
+                "This is hardware, not software. Drain the node, open a vendor ticket with `ipmitool sel "
+                "elist` attached, and swap the part before returning it to the pool.",
+            )
+        )
+    elif active:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "BMC system event log has unreviewed events",
+                active[0],
+                "Read `ipmitool sel elist`, then clear the log with `ipmitool sel clear` once reviewed so "
+                "new faults stand out.",
+            )
+        )
+    else:
+        passed.append("bmc event log")
+
+
+_SDR_STATUS = {"cr": Severity.CRITICAL, "nr": Severity.CRITICAL, "nc": Severity.WARN}
+
+
+def _classify_bmc_sensors(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    if not snapshot.ipmi_sdr_lines:
+        return
+    worst: tuple[Severity, str] | None = None
+    for line in snapshot.ipmi_sdr_lines:
+        fields = [f.strip() for f in line.split("|")]
+        if len(fields) < 3:
+            continue
+        severity = _SDR_STATUS.get(fields[2].lower())
+        if severity is None:
+            continue
+        if worst is None or severity_rank(severity) < severity_rank(worst[0]):
+            worst = (severity, f"{fields[0]}: {fields[1]} ({fields[2]})")
+    if worst is None:
+        passed.append("bmc sensors")
+        return
+    severity, evidence = worst
+    signals.append(
+        Signal(
+            Category.HARDWARE,
+            severity,
+            "BMC sensor is outside its threshold",
+            evidence,
+            "Check fans, airflow and PSU redundancy on site. A dead fan or a hot inlet fails parts weeks "
+            "later, so fix it before the node takes load.",
+        )
+    )
+
+
+def _classify_ecc(snapshot: Snapshot, signals: list[Signal], passed: list[str]) -> None:
+    if not snapshot.edac_lines:
+        return
+    corrected: list[str] = []
+    uncorrected: list[str] = []
+    for line in snapshot.edac_lines:
+        fields = line.split()
+        if len(fields) != 3 or not fields[2].isdigit() or int(fields[2]) == 0:
+            continue
+        if fields[1] == "ue_count":
+            uncorrected.append(f"{fields[0]} ue_count {fields[2]}")
+        elif fields[1] == "ce_count":
+            corrected.append(f"{fields[0]} ce_count {fields[2]}")
+    if uncorrected:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.CRITICAL,
+                "Memory reports uncorrectable ECC errors",
+                uncorrected[0],
+                "Replace the DIMM on this memory controller. Uncorrectable errors can corrupt data and "
+                "panic the kernel.",
+            )
+        )
+    elif corrected:
+        signals.append(
+            Signal(
+                Category.HARDWARE,
+                Severity.WARN,
+                "Memory is correcting ECC errors",
+                corrected[0],
+                "Find the DIMM with `edac-util -v`. A rising corrected count usually ends in an "
+                "uncorrectable one, so schedule a swap.",
+            )
+        )
+    else:
+        passed.append("ecc counters")

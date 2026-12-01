@@ -1,0 +1,6 @@
+CPU1 Temp        | 94 degrees C      | cr
+Inlet Temp       | 24 degrees C      | ok
+Fan1             | 0 RPM             | cr
+Fan2             | 7200 RPM          | ok
+PS1 Status       | 0x01              | ok
+PS2 Status       | no reading        | ns

@@ -1,0 +1,4 @@
+mc0 ce_count 1520
+mc0 ue_count 1
+mc1 ce_count 0
+mc1 ue_count 0
