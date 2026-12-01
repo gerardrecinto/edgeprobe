@@ -69,5 +69,7 @@ def load_snapshot(snapshot_dir: Path) -> Snapshot:
         edac_lines=_read_lines(snapshot_dir / "edac_counts.txt"),
         ethtool_lines=_read_lines(snapshot_dir / "ethtool.txt"),
         smart_lines=_read_lines(snapshot_dir / "smartctl.txt"),
+        sysctl_lines=_read_lines(snapshot_dir / "sysctl.txt"),
+        nofile_lines=_read_lines(snapshot_dir / "nofile.txt"),
     )
 
