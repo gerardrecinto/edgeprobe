@@ -67,5 +67,7 @@ def load_snapshot(snapshot_dir: Path) -> Snapshot:
         ipmi_sel_lines=_read_lines(snapshot_dir / "ipmi_sel.txt"),
         ipmi_sdr_lines=_read_lines(snapshot_dir / "ipmi_sdr.txt"),
         edac_lines=_read_lines(snapshot_dir / "edac_counts.txt"),
+        ethtool_lines=_read_lines(snapshot_dir / "ethtool.txt"),
+        smart_lines=_read_lines(snapshot_dir / "smartctl.txt"),
     )
 

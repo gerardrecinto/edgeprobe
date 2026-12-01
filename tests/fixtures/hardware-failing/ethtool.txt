@@ -1,0 +1,13 @@
+== ens1f0
+Settings for ens1f0:
+	Supported link modes:   1000baseT/Full 10000baseT/Full
+	Speed: 1000Mb/s
+	Duplex: Full
+	Link detected: yes
+NIC statistics:
+     rx_crc_errors: 4821
+     rx_missed_errors: 0
+== ens1f1
+Settings for ens1f1:
+	Speed: Unknown!
+	Link detected: no
