@@ -1,5 +1,7 @@
 # edgeprobe
 
+**Live site:** [https://gerardrecinto.github.io/edgeprobe/](https://gerardrecinto.github.io/edgeprobe/)
+
 ![edgeprobe logo](docs/assets/logo.svg)
 
 > From "the Linux edge node is weird" to driver, container, network, and readiness signals in one command.
