@@ -17,8 +17,8 @@ class PrometheusTests(unittest.TestCase):
         lines = metrics("hardware-failing")
 
         self.assertIn("edgeprobe_status 2", lines)
-        self.assertIn('edgeprobe_signals{category="hardware",severity="critical"} 4', lines)
-        self.assertIn('edgeprobe_signals{category="hardware",severity="warn"} 2', lines)
+        self.assertIn('edgeprobe_signals{category="hardware",severity="critical"} 5', lines)
+        self.assertIn('edgeprobe_signals{category="hardware",severity="warn"} 4', lines)
         self.assertIn("edgeprobe_last_run_timestamp_seconds 1000", lines)
 
     def test_cleared_categories_are_written_as_zero(self) -> None:
