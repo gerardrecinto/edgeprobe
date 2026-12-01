@@ -1,0 +1,32 @@
+rule_files:
+  - edgeprobe.rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'edgeprobe_signals{category="hardware",severity="critical",instance="n1"}'
+        values: "0 0 1+0x10"
+      - series: 'edgeprobe_signals{category="hardware",severity="critical",instance="n2"}'
+        values: "0x12"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EdgeprobeHardwareFault
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: EdgeprobeHardwareFault
+        exp_alerts:
+          - exp_labels: {severity: page, category: hardware, instance: n1}
+            exp_annotations:
+              summary: "n1 has a critical hardware signal"
+              description: "BMC, ECC, NIC or SMART reports a fault. Drain the node and open a vendor ticket."
+  - interval: 1m
+    input_series:
+      - series: 'edgeprobe_last_run_timestamp_seconds{instance="n1"}'
+        values: "0x200"
+    alert_rule_test:
+      - eval_time: 125m
+        alertname: EdgeprobeStale
+        exp_alerts:
+          - exp_labels: {severity: ticket, instance: n1}
+            exp_annotations:
+              summary: "n1 has not run edgeprobe for two hours"

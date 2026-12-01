@@ -1,0 +1,28 @@
+groups:
+  - name: edgeprobe
+    rules:
+      - alert: EdgeprobeHardwareFault
+        expr: edgeprobe_signals{category="hardware",severity="critical"} > 0
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.instance }} has a critical hardware signal"
+          description: "BMC, ECC, NIC or SMART reports a fault. Drain the node and open a vendor ticket."
+      - alert: EdgeprobeAccessWeak
+        expr: edgeprobe_signals{category="access",severity="critical"} > 0
+        for: 15m
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $labels.instance }} allows password or root SSH login"
+      - alert: EdgeprobeNotReady
+        expr: edgeprobe_status == 2
+        for: 30m
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $labels.instance }} readiness is ACTION REQUIRED"
+      - alert: EdgeprobeStale
+        expr: time() - edgeprobe_last_run_timestamp_seconds > 7200
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $labels.instance }} has not run edgeprobe for two hours"

@@ -13,7 +13,7 @@ Built to demonstrate hands-on depth across Linux internals, Docker/Kubernetes, P
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-edge%20systems-FCC624?logo=linux&logoColor=black)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-DaemonSet-326CE5?logo=kubernetes&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-36%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-39%20passed-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 ## Business impact
@@ -50,6 +50,15 @@ $ edgeprobe analyze tests/fixtures/host-snapshot
     fix: Correlate pod events with node pressure, image pulls, readiness probes, and container runtime logs before rolling forward.
 ────────────────────────────────────────────────────────────
 ```
+
+Write Prometheus metrics for the node_exporter textfile collector, with alert rules in `prometheus/`:
+
+```bash
+edgeprobe analyze /var/lib/edgeprobe/snapshot --output prometheus > /var/lib/node_exporter/textfile/edgeprobe.prom.tmp \
+  && mv /var/lib/node_exporter/textfile/edgeprobe.prom.tmp /var/lib/node_exporter/textfile/edgeprobe.prom
+```
+
+`edgeprobe_status` is 0 ready, 1 watch, 2 action required. `edgeprobe_signals{category,severity}` is written for every category, so a fixed problem reads 0 instead of vanishing. `prometheus/edgeprobe.rules.yml` pages on a critical hardware signal for 5 minutes and tickets on weak SSH access, a stuck ACTION REQUIRED, or a host that has not reported for two hours. CI runs `promtool check rules` and `promtool test rules` on them. Exit codes are unchanged, so the command still gates CI.
 
 Use JSON when Jenkins, GitHub Actions, or another delivery system needs to archive the result:
 

@@ -34,6 +34,12 @@ jobs:
         run: |
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/access-weak || test $? -eq 2
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/access-hardened
+      - name: Prometheus output parses and the alert rules pass promtool
+        run: |
+          sudo apt-get update && sudo apt-get install -y prometheus
+          PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/hardware-failing --output prometheus > /tmp/edgeprobe.prom || test $? -eq 2
+          promtool check metrics < /tmp/edgeprobe.prom
+          cd prometheus && promtool check rules edgeprobe.rules.yml && promtool test rules edgeprobe.rules.test.yml
       - name: Demo command
         run: PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/host-snapshot || test $? -eq 2
 
