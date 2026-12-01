@@ -1,0 +1,2 @@
+   1 | 11/20/2026 | 03:20:11 | Power Supply #0x62 | Power Supply AC lost | Asserted
+   2 | 11/20/2026 | 03:20:15 | Power Supply #0x62 | Power Supply AC lost | Deasserted

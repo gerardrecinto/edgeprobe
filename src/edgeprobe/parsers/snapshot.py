@@ -64,5 +64,8 @@ def load_snapshot(snapshot_dir: Path) -> Snapshot:
         mount_lines=_read_lines(snapshot_dir / "proc_mounts.txt"),
         bonding_lines=_read_lines(snapshot_dir / "proc_net_bonding.txt"),
         zpool_lines=_read_lines(snapshot_dir / "zpool_status.txt"),
+        ipmi_sel_lines=_read_lines(snapshot_dir / "ipmi_sel.txt"),
+        ipmi_sdr_lines=_read_lines(snapshot_dir / "ipmi_sdr.txt"),
+        edac_lines=_read_lines(snapshot_dir / "edac_counts.txt"),
     )
 

@@ -22,6 +22,10 @@ jobs:
         run: |
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/storage-degraded || test $? -eq 2
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/storage-healthy
+      - name: Hardware fixture is flagged, healthy one is clean
+        run: |
+          PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/hardware-failing || test $? -eq 2
+          PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/hardware-healthy
       - name: Demo command
         run: PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/host-snapshot || test $? -eq 2
 

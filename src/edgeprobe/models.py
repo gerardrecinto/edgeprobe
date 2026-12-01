@@ -14,6 +14,7 @@ class Category(StrEnum):
     CI_DELIVERY = "ci_delivery"
     RESOURCE_PRESSURE = "resource_pressure"
     STORAGE = "storage"
+    HARDWARE = "hardware"
 
 
 class Severity(StrEnum):
@@ -56,6 +57,9 @@ class Snapshot:
     mount_lines: tuple[str, ...] = ()
     bonding_lines: tuple[str, ...] = ()
     zpool_lines: tuple[str, ...] = ()
+    ipmi_sel_lines: tuple[str, ...] = ()
+    ipmi_sdr_lines: tuple[str, ...] = ()
+    edac_lines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

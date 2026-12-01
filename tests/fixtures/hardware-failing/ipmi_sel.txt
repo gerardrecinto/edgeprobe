@@ -1,0 +1,5 @@
+   1 | 11/28/2026 | 03:14:07 | Memory #0x01 | Correctable ECC logging limit reached | Asserted
+   2 | 11/28/2026 | 03:20:11 | Power Supply #0x62 | Power Supply AC lost | Asserted
+   3 | 11/28/2026 | 03:20:15 | Power Supply #0x62 | Power Supply AC lost | Deasserted
+   4 | 11/29/2026 | 22:41:09 | Temperature #0x30 | Upper Critical - going high | Asserted
+   5 | 11/29/2026 | 22:41:30 | Drive Slot #0x50 | Drive Fault | Asserted
