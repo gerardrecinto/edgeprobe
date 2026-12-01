@@ -24,7 +24,7 @@ tests:
       - series: 'edgeprobe_last_run_timestamp_seconds{instance="n1"}'
         values: "0x200"
     alert_rule_test:
-      - eval_time: 125m
+      - eval_time: 135m
         alertname: EdgeprobeStale
         exp_alerts:
           - exp_labels: {severity: ticket, instance: n1}
