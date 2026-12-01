@@ -1,0 +1,4 @@
+-w /etc/ssh/sshd_config -p wa -k access
+-w /etc/sudoers -p wa -k access
+-w /etc/passwd -p wa -k access
+-w /var/log/lastlog -p wa -k access

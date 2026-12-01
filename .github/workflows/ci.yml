@@ -30,6 +30,10 @@ jobs:
         run: |
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/validator-untuned || test $? -eq 2
           PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/validator-tuned
+      - name: Weak access fixture is flagged, hardened one is clean
+        run: |
+          PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/access-weak || test $? -eq 2
+          PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/access-hardened
       - name: Demo command
         run: PYTHONPATH=src python -m edgeprobe analyze tests/fixtures/host-snapshot || test $? -eq 2
 
