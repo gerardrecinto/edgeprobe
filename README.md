@@ -13,7 +13,7 @@ Built to demonstrate hands-on depth across Linux internals, Docker/Kubernetes, P
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-edge%20systems-FCC624?logo=linux&logoColor=black)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-DaemonSet-326CE5?logo=kubernetes&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-39%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-40%20passed-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 ## Business impact
@@ -64,6 +64,13 @@ Use JSON when Jenkins, GitHub Actions, or another delivery system needs to archi
 
 ```bash
 edgeprobe analyze tests/fixtures/host-snapshot --output json
+```
+
+For a pager or chat message, `--output tldr` prints one line: status, counts and the first fix.
+
+```bash
+$ edgeprobe analyze tests/fixtures/host-snapshot --output tldr
+ACTION REQUIRED host-snapshot: 2 critical, 3 warn. Fix first: Kernel or device-driver instability detected. Capture dmesg with monotonic timestamps, ...
 ```
 
 ---

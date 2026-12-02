@@ -68,6 +68,15 @@ def json_report(report: Report) -> str:
     return json.dumps(payload, indent=2, sort_keys=True)
 
 
+def tldr_report(report: Report) -> str:
+    counts = {sev: sum(1 for s in report.signals if s.severity == sev) for sev in Severity}
+    head = f"{report.status} {report.snapshot.name}: {counts[Severity.CRITICAL]} critical, {counts[Severity.WARN]} warn"
+    if not report.signals:
+        return head
+    first = min(report.signals, key=lambda signal: severity_rank(signal.severity))
+    return f"{head}. Fix first: {first.title}. {first.remediation}"
+
+
 def status_icon(status: str) -> str:
     return "✗" if status == "ACTION REQUIRED" else "!" if status == "WATCH" else "✓"
 
