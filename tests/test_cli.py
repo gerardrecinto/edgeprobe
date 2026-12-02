@@ -39,6 +39,20 @@ class CliTests(unittest.TestCase):
         self.assertIn('"status": "ACTION REQUIRED"', result.stdout)
         self.assertIn('"container_orchestration"', result.stdout)
 
+    def test_tldr_output_is_one_line_with_the_first_fix(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-m", "edgeprobe", "analyze", str(FIXTURE), "--output", "tldr"],
+            cwd=ROOT,
+            env={"PYTHONPATH": str(ROOT / "src")},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+        self.assertTrue(result.stdout.startswith("ACTION REQUIRED host-snapshot: 2 critical, 3 warn. Fix first: "))
+
     def test_fail_on_info_still_blocks_on_the_fixture(self) -> None:
         result = subprocess.run(
             [sys.executable, "-m", "edgeprobe", "analyze", str(FIXTURE), "--fail-on", "info"],
