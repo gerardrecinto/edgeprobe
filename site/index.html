@@ -113,6 +113,41 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .ok b{color:var(--ok)}
 pre.raw{margin:0;padding:12px 16px;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 </style>
+<style id="xray-css">
+#xray .xr{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;margin-top:18px}
+#xray .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+#xray .chips button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:inherit;border-radius:999px;padding:6px 14px;font-size:14px;transition:.15s}
+#xray .chips button:hover{border-color:var(--brand)}#xray .chips button[aria-pressed=true]{border-color:var(--brand);background:var(--brand-bg)}
+.chassis{position:relative;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--panel2);overflow:hidden}
+.chassis .sweep{position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(16,185,129,.22),transparent);pointer-events:none;opacity:0}
+.chassis.scanning .sweep{opacity:1;animation:sweep 1.9s linear forwards}
+@keyframes sweep{to{top:105%}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{position:relative;border:1.5px solid var(--line);border-radius:12px;padding:12px 8px 10px;text-align:center;font-size:12.5px;line-height:1.25;background:var(--bg,transparent);color:var(--mute);transition:border-color .3s,box-shadow .3s,color .3s,transform .3s}
+.tile i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 8px;background:var(--line);transition:.3s}
+.tile.scan{border-color:var(--brand);color:inherit;transform:translateY(-2px)}.tile.scan i{background:var(--brand);box-shadow:0 0 12px var(--brand)}
+.tile.ok{border-color:rgba(16,185,129,.55);color:inherit}.tile.ok i{background:#10b981;box-shadow:0 0 10px rgba(16,185,129,.7)}
+.tile.warn{border-color:#f59e0b;color:inherit}.tile.warn i{background:#f59e0b;box-shadow:0 0 12px rgba(245,158,11,.8)}
+.tile.crit{border-color:#ef4444;color:inherit;box-shadow:0 0 0 3px rgba(239,68,68,.12);animation:throb 1.6s ease-in-out infinite}.tile.crit i{background:#ef4444;box-shadow:0 0 14px rgba(239,68,68,.9)}
+.tile.info{border-color:var(--brand);color:inherit}.tile.info i{background:var(--brand)}
+.tile b{display:block;font-size:11px;margin-top:3px;font-weight:600}
+@keyframes throb{50%{box-shadow:0 0 0 6px rgba(239,68,68,.05)}}
+.xt{background:#0a0f1a;color:#d7e0ee;border-radius:16px;border:1px solid #1e2a40;padding:16px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;height:470px;overflow:auto}
+.xt div{white-space:pre-wrap;word-break:break-word;margin:0 0 6px}.xt .c{color:#8da0c0}.xt .cmd{color:#34d399}
+.xt .st{font-weight:700;letter-spacing:.04em}.xt .st.bad{color:#f87171}.xt .st.good{color:#34d399}
+.xt .sv{display:inline-block;font-weight:700;padding:0 6px;border-radius:4px;margin-right:6px;font-size:11px}
+.xt .sv.critical{background:#7f1d1d;color:#fecaca}.xt .sv.warn{background:#78350f;color:#fde68a}.xt .sv.info{background:#0c4a6e;color:#bae6fd}
+.xt .ev{color:#8da0c0}.xt .fx{color:#d7e0ee}
+.xt .cur::after{content:"";display:inline-block;width:7px;height:13px;background:#34d399;margin-left:2px;vertical-align:-2px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.xcount{display:flex;gap:18px;margin-top:12px;font-size:14px;color:var(--mute)}.xcount b{font-size:22px;color:inherit;margin-right:4px}
+.xcount .c1 b{color:#ef4444}.xcount .c2 b{color:#f59e0b}.xcount .c3 b{color:#10b981}
+.vs{margin-top:22px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.vs table{width:100%;border-collapse:collapse;font-size:14px}.vs th,.vs td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.vs th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.vs tr:last-child td{border:0}.vs tr.us td{background:var(--brand-bg)}
+.vs .y{color:#10b981}.vs .n{color:var(--mute)}
+@media(max-width:860px){#xray .xr{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){.chassis.scanning .sweep{animation:none;opacity:0}.tile.crit{animation:none}.xt .cur::after{animation:none}}
+</style>
 <style id="polish">/* polish:start */
 .pl-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .pl-bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;will-change:transform}
@@ -148,10 +183,28 @@ html.pl header,html.pl nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:bl
 <header class="hero" id="top"><div class="wrap">
   <h1>Is this edge node <em>ready</em> to take the workload?</h1>
   <p class="lede">edgeprobe reads a captured Linux host snapshot (dmesg, routes, sockets, Kubernetes events, Docker health, wireless telemetry) and says what needs attention, with the evidence line and a fix. The exit code can block a rollout.</p>
-  <div class="cta"><a class="btn primary" href="#try">Triage a snapshot</a><a class="btn" href="#install">Run it</a></div>
+  <div class="cta"><a class="btn primary" href="#xray">Watch a scan</a><a class="btn" href="#try">Triage your own snapshot</a><a class="btn" href="#install">Run it</a></div>
   <div class="stats"><div><b>8</b>signal categories</div><div><b>3</b>severity levels</div><div><b>0</b>uploads from this page</div></div>
 </div></header>
 
+
+<section id="xray"><div class="wrap">
+  <h2>Watch it scan a node</h2>
+  <p>Pick a host. edgeprobe checks twelve areas and shows what it found, the evidence line, and the fix. These are the real results from the test fixtures, replayed.</p>
+  <div class="chips" id="xchips" role="group" aria-label="Sample host"></div>
+  <div class="xr">
+    <div><div class="chassis" id="chassis"><div class="sweep"></div><div class="tiles" id="tiles"></div></div>
+      <div class="xcount"><span class="c1"><b id="n-crit">0</b>areas critical</span><span class="c2"><b id="n-warn">0</b>areas warning</span><span class="c3"><b id="n-ok">0</b>areas clear</span></div></div>
+    <div class="xt" id="xt" aria-live="polite"></div>
+  </div>
+  <div class="vs"><table>
+    <tr><th>Tool</th><th>What you get</th><th>Verdict and fix</th><th>Exit code gates a rollout</th><th>Runs on a saved snapshot</th></tr>
+    <tr class="us"><td><b>edgeprobe</b></td><td>Findings with evidence, Prometheus text too</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+    <tr><td>node_exporter, smartctl_exporter, ipmi_exporter</td><td>Metrics you graph and alert on</td><td class="n">You write the rules</td><td class="n">No</td><td class="n">No, scrapes a live host</td></tr>
+    <tr><td>Canonical Hardware Observer</td><td>BMC, RAID and controller metrics through exporters</td><td class="n">You write the rules</td><td class="n">No</td><td class="n">No, scrapes a live host</td></tr>
+  </table></div>
+  <p class="n" style="font-size:13px;color:var(--mute);margin-top:10px">Exporters are the right tool for a live dashboard. edgeprobe answers a different question: is this node safe to put work on, and if not, what do I do.</p>
+</div></section>
 
 <section id="try"><div class="wrap">
   <h2>Triage a host snapshot</h2>
@@ -166,7 +219,7 @@ html.pl header,html.pl nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:bl
     </div>
     <div class="card">
       <h3><span>Report</span><span class="tools" role="group" aria-label="Format"><button class="chip" data-f="report" aria-pressed="true">Report</button><button class="chip" data-f="text" aria-pressed="false">Terminal</button><button class="chip" data-f="json" aria-pressed="false">JSON</button></span></h3>
-      <div class="out" id="out" aria-live="polite"><div class="status" id="boot">Loading the classifier (about 10 MB the first time, cached after)...</div></div>
+      <div class="out" id="out" aria-live="polite"><div class="status" id="boot">Loading the classifier when you scroll here (about 10 MB the first time, cached after)...</div></div>
     </div>
   </div>
   <p class="note">Rules match patterns in text, so they point at where to look. The network rule, for one, matches any default route line, which makes it a prompt to check routes and not a verdict.</p>
@@ -216,11 +269,60 @@ PYTHONPATH=src python3 -m edgeprobe analyze snapshot/</pre>
 </div></section>
 
 
+<script src="scans.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TILES = [["bmc","BMC"],["mem","Memory / ECC"],["nic","NIC"],["disk","Disk / SMART"],["storage","RAID, ZFS, NFS"],["net","Network path"],["drv","Drivers"],["k8s","Containers"],["acc","Access"],["res","Resources"],["rf","Cellular, WiFi"],["gpu","GPU / CPU"]];
+  const CAT = {storage:"storage", network_path:"net", device_driver:"drv", container_orchestration:"k8s", access:"acc", resource_pressure:"res", cellular_wifi:"rf", gpu_cpu_heterogeneous:"gpu"};
+  const tileOf = (s) => { const t = s.title.toLowerCase(); if (s.category === "hardware") return t.includes("bmc") ? "bmc" : (t.includes("memory") || t.includes("ecc")) ? "mem" : t.includes("nic") ? "nic" : "disk"; return CAT[s.category] || "drv"; };
+  const RANK = {critical: 3, warn: 2, info: 1};
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+  $("tiles").innerHTML = TILES.map(([k, n]) => `<div class="tile" id="t-${k}"><i></i>${n}</div>`).join("");
+  $("xchips").innerHTML = SCANS.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="false">${s.label}</button>`).join("");
+  let run = 0;
+  const add = (cls, html) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; $("xt").appendChild(d); $("xt").scrollTop = 1e9; return d; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  async function type(el, text, my) { for (let i = 0; i < text.length; i += 3) { if (my !== run) return false; el.textContent = text.slice(0, i + 3); $("xt").scrollTop = 1e9; await sleep(6); } el.textContent = text; return true; }
+  async function play(i) {
+    const my = ++run, sc = SCANS[i];
+    document.querySelectorAll("#xchips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    TILES.forEach(([k]) => $("t-" + k).className = "tile");
+    $("n-crit").textContent = $("n-warn").textContent = $("n-ok").textContent = 0; $("xt").innerHTML = "";
+    const worst = {}; sc.signals.forEach((s) => { const k = tileOf(s); if (!worst[k] || RANK[s.severity] > RANK[worst[k]]) worst[k] = s.severity; });
+    const ch = $("chassis"); ch.classList.remove("scanning"); void ch.offsetWidth; ch.classList.add("scanning");
+    add("cmd", "$ edgeprobe analyze tests/fixtures/" + esc(sc.snapshot));
+    let crit = 0, warn = 0, ok = 0;
+    for (const [k] of TILES) {
+      if (my !== run) return; const el = $("t-" + k); el.classList.add("scan"); await sleep(150); if (my !== run) return;
+      const w = worst[k]; el.className = "tile " + (w === "critical" ? "crit" : w === "warn" ? "warn" : w === "info" ? "info" : "ok");
+      if (w === "critical") crit++; else if (w === "warn") warn++; else if (!w || w === "info") ok++;
+      $("n-crit").textContent = crit; $("n-warn").textContent = warn; $("n-ok").textContent = ok;
+    }
+    await sleep(250); if (my !== run) return;
+    const bad = sc.status !== "READY";
+    add("", `<span class="st ${bad ? "bad" : "good"}">${bad ? "&#10007; " : "&#10003; "}${esc(sc.status)}</span>  <span class="c">kernel ${esc(sc.kernel)}  confidence ${Math.round(sc.confidence * 100)}%</span>`);
+    add("c", esc(sc.summary));
+    if (!sc.signals.length) add("c", "No signals. " + sc.passed_checks.length + " checks passed.");
+    for (const s of sc.signals) {
+      if (my !== run) return;
+      add("", `<span class="sv ${s.severity}">${s.severity.toUpperCase()}</span>${esc(s.title)}`);
+      const ev = add("ev", ""); if (!(await type(ev, "evidence: " + s.evidence, my))) return;
+      const fx = add("fx", ""); if (!(await type(fx, "fix: " + s.remediation, my))) return;
+      await sleep(180);
+    }
+    const end = add("c cur", "exit " + (bad ? (sc.signals.some((s) => s.severity === "critical") ? "2" : "0") : "0"));
+  }
+  $("xchips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) play(+b.dataset.i); });
+  let started = false;
+  new IntersectionObserver((es) => { if (!started && es.some((e) => e.isIntersecting)) { started = true; play(1); } }, {threshold: .25}).observe($("xray"));
+})();
+</script>
 <footer><div class="wrap">
   <span>edgeprobe. MIT licensed. Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a>.</span>
   <span><a href="https://github.com/gerardrecinto/edgeprobe">Source</a> &middot; <a href="https://github.com/gerardrecinto/edgeprobe/releases">Releases</a></span>
 </div></footer>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 
 (() => {
@@ -279,15 +381,18 @@ def run(files, fail_on):
   document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => setSample(b.dataset.s)));
   document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { fmt = b.dataset.f; document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b)); render(); track("ep_fmt_" + fmt); }));
   Promise.all(NAMES.map((n) => fetch("fixtures/" + n).then((r) => r.text()))).then((t) => { NAMES.forEach((n, i) => { SAMPLES.bad[n] = t[i].trim(); }); if (py || true) setSample("bad"); }).catch(() => { $("txt").value = "could not load the sample files"; });
-  (async () => {
+  const loadScript = (src) => new Promise((ok, no) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = () => no(new Error("could not load the Python runtime")); document.head.appendChild(el); });
+  const boot = async () => {
     try {
+      await loadScript("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
       py = await loadPyodide();
       py.FS.mkdirTree("/lib/edgeprobe/parsers");
       await Promise.all(FILES.map(async (f) => { const r = await fetch("py/" + f); if (!r.ok) throw new Error("could not load " + f); py.FS.writeFile("/lib/edgeprobe/" + f, await r.text()); }));
       py.runPython("import sys; sys.path.insert(0, '/lib')"); py.runPython(PY);
       window.__EP_READY__ = true; lint();
     } catch (e) { $("boot").textContent = "The in-browser classifier did not load (" + String(e.message || e).split("\n").pop() + "). The CLI install below gives the same result."; }
-  })();
+  };
+  new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); boot(); } }, { rootMargin: "500px" }).observe($("try"));
 })();
 
 </script>
