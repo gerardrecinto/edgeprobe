@@ -27,7 +27,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/py/parsers _site/fixtures
-          cp site/index.html _site/
+          cp site/index.html site/scans.js _site/
           cp src/edgeprobe/*.py _site/py/
           cp src/edgeprobe/parsers/*.py _site/py/parsers/
           cp tests/fixtures/host-snapshot/* _site/fixtures/
